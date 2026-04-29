@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Darkest Team — Gerador de Times</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=Cinzel:wght@400;600&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --blood:     #8B0000;
+    --blood-mid: #6B0000;
+    --blood-dim: #3A0000;
+    --coal:      #0D0D0D;
+    --obsidian:  #111111;
+    --charcoal:  #1C1C1C;
+    --iron:      #2A2A2A;
+    --ash:       #3D3D3D;
+    --pewter:    #666666;
+    --bone:      #B5A99A;
+    --parchment: #D4C9B8;
+    --white:     #F0EAE0;
+    --glow:      rgba(139,0,0,0.35);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background-color: var(--coal);
+    color: var(--parchment);
+    font-family: 'IM Fell English', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.035;
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,0.88) 100%);
+    pointer-events: none;
+    z-index: 998;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--coal); }
+  ::-webkit-scrollbar-thumb { background: var(--blood-mid); border-radius: 0; }
+
+  .page {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3.5rem;
+    position: relative;
+  }
+
+  .title-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.35em;
+    color: var(--blood);
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(1.8rem, 5vw, 3.2rem);
+    font-weight: 700;
+    color: var(--white);
+    line-height: 1.1;
+    text-shadow: 0 0 40px var(--glow), 0 2px 4px rgba(0,0,0,0.8);
+    margin-bottom: 0.6rem;
+    animation: flicker 8s infinite;
+  }
+
+  h1 span { color: var(--blood); }
+
+  .subtitle {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 0.95rem;
+    color: var(--pewter);
+    margin-bottom: 2rem;
+  }
+
+  .ornament {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    justify-content: center;
+    margin: 1.5rem 0;
+    color: var(--blood-mid);
+    font-size: 1.1rem;
+  }
+  .ornament::before, .ornament::after {
+    content: '';
+    flex: 1;
+    max-width: 180px;
+    height: 1px;
+    background: linear-gradient(to var(--dir, right), transparent, var(--blood-mid));
+  }
+  .ornament::after { --dir: left; }
+
+  .btn-generate {
+    display: block;
+    margin: 0 auto 3.5rem;
+    padding: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    position: relative;
+  }
+
+  .btn-inner {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 2.4rem;
+    background: var(--blood-dim);
+    border: 1px solid var(--blood);
+    font-family: 'Cinzel', serif;
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    color: var(--white);
+    text-transform: uppercase;
+    position: relative;
+    transition: background 0.25s, box-shadow 0.25s;
+    clip-path: polygon(12px 0%, calc(100% - 12px) 0%, 100% 50%, calc(100% - 12px) 100%, 12px 100%, 0% 50%);
+  }
+
+  .btn-inner:hover {
+    background: var(--blood);
+    box-shadow: 0 0 32px var(--glow), 0 0 8px var(--glow);
+  }
+
+  .btn-icon {
+    font-size: 1rem;
+    animation: spin 4s linear infinite paused;
+  }
+  .btn-generate:hover .btn-icon { animation-play-state: running; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .team-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+  }
+
+  .char-card {
+    background: var(--obsidian);
+    border: 1px solid var(--ash);
+    position: relative;
+    overflow: hidden;
+    animation: cardReveal 0.5s ease both;
+  }
+
+  .char-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(to right, transparent, var(--blood), transparent);
+  }
+
+  .char-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 18px; height: 18px;
+    background: var(--coal);
+    clip-path: polygon(100% 0, 100% 100%, 0 100%);
+    border-top: 1px solid var(--ash);
+    border-left: 1px solid var(--ash);
+  }
+
+  @keyframes cardReveal {
+    from { opacity: 0; transform: translateY(18px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .char-card:nth-child(1) { animation-delay: 0.05s; }
+  .char-card:nth-child(2) { animation-delay: 0.15s; }
+  .char-card:nth-child(3) { animation-delay: 0.25s; }
+  .char-card:nth-child(4) { animation-delay: 0.35s; }
+
+  .card-header {
+    padding: 1.1rem 1.25rem 0.9rem;
+    border-bottom: 1px solid var(--iron);
+    background: linear-gradient(135deg, var(--charcoal) 0%, var(--obsidian) 100%);
+    position: relative;
+  }
+
+  .char-slot {
+    font-family: 'Cinzel', serif;
+    font-size: 0.58rem;
+    letter-spacing: 0.3em;
+    color: var(--blood);
+    text-transform: uppercase;
+    margin-bottom: 0.45rem;
+  }
+
+  .char-name-en {
+    font-family: 'Cinzel', serif;
+    font-size: 1.05rem;
+    font-weight: 600;
+    color: var(--white);
+    margin-bottom: 0.15rem;
+    text-shadow: 0 0 20px var(--glow);
+  }
+
+  .char-name-pt {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 0.82rem;
+    color: var(--pewter);
+  }
+
+  .skull-deco {
+    position: absolute;
+    top: 50%;
+    right: 1.1rem;
+    transform: translateY(-50%);
+    font-size: 1.4rem;
+    opacity: 0.12;
+    pointer-events: none;
+  }
+
+  .card-items {
+    padding: 0.9rem 1.25rem 1.1rem;
+  }
+
+  .items-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.55rem;
+    letter-spacing: 0.3em;
+    color: var(--ash);
+    text-transform: uppercase;
+    margin-bottom: 0.7rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .items-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--iron);
+  }
+
+  .item-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--iron);
+    background: rgba(255,255,255,0.018);
+    margin-bottom: 0.5rem;
+    position: relative;
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .item-row:last-child { margin-bottom: 0; }
+
+  .item-row:hover {
+    border-color: var(--blood-mid);
+    background: rgba(139,0,0,0.07);
+  }
+
+  /* badge for exclusive items */
+  .item-row.exclusive {
+    border-color: #4a1a00;
+  }
+  .item-row.exclusive:hover {
+    border-color: var(--blood);
+  }
+
+  .item-bullet {
+    color: var(--blood);
+    font-size: 0.7rem;
+    margin-top: 3px;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .item-row.exclusive .item-bullet {
+    color: #c05000;
+  }
+
+  .item-text { flex: 1; }
+
+  .item-en {
+    font-family: 'IM Fell English', serif;
+    font-size: 0.85rem;
+    color: var(--parchment);
+    display: block;
+    line-height: 1.3;
+  }
+
+  .item-pt {
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 0.75rem;
+    color: var(--pewter);
+    display: block;
+    line-height: 1.3;
+  }
+
+  .exclusive-badge {
+    font-family: 'Cinzel', serif;
+    font-size: 0.48rem;
+    letter-spacing: 0.15em;
+    color: #7a3000;
+    text-transform: uppercase;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .footer-quote {
+    text-align: center;
+    margin-top: 3.5rem;
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 0.82rem;
+    color: var(--ash);
+    letter-spacing: 0.04em;
+  }
+
+  .footer-quote span { color: var(--blood-mid); }
+
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    92% { opacity: 1; }
+    93% { opacity: 0.85; }
+    94% { opacity: 1; }
+    96% { opacity: 0.9; }
+    97% { opacity: 1; }
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 3rem;
+    color: var(--ash);
+    font-family: 'IM Fell English', serif;
+    font-style: italic;
+    font-size: 1rem;
+    border: 1px dashed var(--iron);
+  }
+
+  .splatter {
+    position: fixed;
+    pointer-events: none;
+    z-index: 997;
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--blood);
+    animation: splat 0.6s ease-out forwards;
+  }
+
+  @keyframes splat {
+    0%   { transform: scale(0); opacity: 1; }
+    60%  { transform: scale(1); opacity: 0.8; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.6rem; }
+    .team-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page">
+
+  <header>
+    <p class="title-eyebrow">⚔ Recrutamento de Mercenários ⚔</p>
+    <h1><span class="drip">Darkest</span> Team</h1>
+    <p class="subtitle">Gere seu time para os horrores que aguardam nas trevas</p>
+    <div class="ornament">✦</div>
+  </header>
+
+  <button class="btn-generate" onclick="generate(event)" title="Invocar novos heróis">
+    <div class="btn-inner">
+      <span class="btn-icon">☩</span>
+      Invocar Novo Time
+      <span class="btn-icon">☩</span>
+    </div>
+  </button>
+
+  <div class="team-grid" id="team">
+    <div class="empty-state">
+      "Apenas os desesperados avançam para além da escuridão..."<br><br>
+      Clique em <strong>Invocar Novo Time</strong> para reunir seus heróis.
+    </div>
+  </div>
+
+  <div class="ornament" style="margin-top:3rem;">✦</div>
+
+  <p class="footer-quote">
+    "Os horrores que aguardam além do limiar não têm nome.<br>
+    <span>Que seus heróis encontrem coragem... ou uma morte digna.</span>"
+  </p>
+
+</div>
+
+<script>
+const CLASSES = [
+  ["Abomination",   "Abominação"],
+  ["Antiquarian",   "Antiquária"],
+  ["Arbalest",      "Arqueira"],
+  ["Bounty Hunter", "Caçador de Recompensas"],
+  ["Crusader",      "Cruzado"],
+  ["Grave Robber",  "Ladra de Cova"],
+  ["Hellion",       "Infernal"],
+  ["Highwayman",    "Bandido"],
+  ["Houndmaster",   "Mestre dos Cães"],
+  ["Jester",        "Bufão"],
+  ["Leper",         "Leproso"],
+  ["Man-at-Arms",   "Soldado"],
+  ["Musketeer",     "Mosqueteira"],
+  ["Flagellant",    "Flagelante"],
+  ["Occultist",     "Ocultista"],
+  ["Plague Doctor", "Médica da Peste"],
+  ["Shieldbreaker", "Quebra-Escudo"],
+  ["Vestal",        "Vestal"],
+];
+
+// Universal items — any hero can use these
+const UNIVERSAL = [
+  ["Bloodstained Gambeson", "Gibão Manchado de Sangue"],
+  ["Brass Bugle",           "Corneta de Latão"],
+  ["Brass Knuckles",        "Soco Inglês de Latão"],
+  ["Carnival Masque",       "Máscara de Carnaval"],
+  ["Crimson Hook",          "Gancho Carmesim"],
+  ["Crushed Hemlock",       "Cicuta Esmagada"],
+  ["Eagle Eye Talisman",    "Talismã do Olho de Águia"],
+  ["Eerie Eye",             "Olho Sinistro"],
+  ["Exotic Snuff",          "Rapé Exótico"],
+  ["Gladiator Helmet",      "Elmo de Gladiador"],
+  ["Hunter's Charm",        "Amuleto do Caçador"],
+  ["Jagged Chopper",        "Cutelo Serrilhado"],
+  ["Monkey's Paw",          "Pata de Macaco"],
+  ["Nepenthe",              "Nepente"],
+  ["Numbing Incense",       "Incenso Entorpecente"],
+  ["Pitfighter's Helm",     "Elmo de Lutador"],
+  ["Rancid Cure All",       "Remédio Rançoso"],
+  ["Retarius' Net",         "Rede do Retário"],
+  ["Rotting Trophy",        "Troféu Podre"],
+  ["Sanity's Bane",         "Ruína da Sanidade"],
+  ["Silver Syringe",        "Seringa de Prata"],
+  ["Spiked Bat",            "Taco com Espinhos"],
+  ["The Finisher",          "O Finalizador"],
+  ["Treated Bandage",       "Bandagem Tratada"],
+];
+
+// Class-exclusive items — keyed by the English class name
+const EXCLUSIVE = {
+  "Abomination": [
+    ["Shattered Padlock",   "Cadeado Estilhaçado"],
+    ["Spiked Chain",        "Corrente com Espinhos"],
+    ["Wretch's Cloak",      "Manto do Miserável"],
+    ["Taste of Grandeur",   "Gosto de Grandeza"],
+    ["Clasp of the Beast",  "Fecho da Besta"],
+  ],
+  "Antiquarian": [
+    ["Black Diamond Mirror","Espelho de Diamante Negro"],
+    ["Tears of the Lost",   "Lágrimas dos Perdidos"],
+    ["Ghoul Claw",          "Garra de Carniçal"],
+    ["Impossible Glyph",    "Glifo Impossível"],
+    ["Materia Pestis",      "Matéria Pestis"],
+  ],
+  "Arbalest": [
+    ["Piercing Quarrel",    "Virote Perfurante"],
+    ["Medic Fullplate",     "Armadura de Médico"],
+    ["Stabilizing Tiller",  "Leme Estabilizador"],
+    ["Weighted Bolas",      "Bolas Pesadas"],
+  ],
+  "Bounty Hunter": [
+    ["Bounty Notice",       "Aviso de Recompensa"],
+    ["Grappling Mits",      "Luvas de Agarrar"],
+    ["Heart Seeker",        "Buscador de Corações"],
+    ["Infamous Visage",     "Semblante Infame"],
+  ],
+  "Crusader": [
+    ["Writ of Execution",   "Mandado de Execução"],
+    ["Glorious Standard",   "Estandarte Glorioso"],
+    ["Sacred Blade",        "Lâmina Sagrada"],
+    ["Battle Scarred Helm", "Elmo Marcado de Batalha"],
+  ],
+  "Flagellant": [
+    ["Confessor Gauntlet",  "Manopla do Confessor"],
+    ["Crown of Thorns",     "Coroa de Espinhos"],
+    ["Madman Collar",       "Coleira do Louco"],
+    ["Gauntlet of Absolution","Manopla da Absolvição"],
+    ["Last Breath Collar",  "Coleira do Último Suspiro"],
+  ],
+  "Grave Robber": [
+    ["Well Balanced Stiletto","Estilete Bem Equilibrado"],
+    ["Cloak and Dagger",    "Manto e Adaga"],
+    ["Leather Bandolier",   "Bandoleira de Couro"],
+    ["Satchel of Dirty Tricks","Bolsa de Truques Sujos"],
+  ],
+  "Hellion": [
+    ["Razor Pin",           "Alfinete Navalha"],
+    ["Bone Vest",           "Colete de Ossos"],
+    ["Savage Gauntlets",    "Manoplas Selvagens"],
+    ["Executioner Halberd", "Alabarda do Carrasco"],
+  ],
+  "Highwayman": [
+    ["Grim Bandana",        "Bandana Sombria"],
+    ["Parrying Dagger",     "Adaga de Aparar"],
+    ["Powder Flask",        "Frasco de Pólvora"],
+    ["Sturdy Buckle",       "Fivela Resistente"],
+    ["Duelist's Pistol",    "Pistola do Duelista"],
+  ],
+  "Houndmaster": [
+    ["Attack Whistle",      "Apito de Ataque"],
+    ["Tattered Chewtoy",    "Brinquedo Mastigado"],
+    ["Padded Armguard",     "Braçadeira Acolchoada"],
+    ["Training Whistle",    "Apito de Treinamento"],
+  ],
+  "Jester": [
+    ["Reaper Shroud",       "Manto do Ceifador"],
+    ["Well Tuned Lute",     "Alaúde Bem Afinado"],
+    ["Blood-red Coin",      "Moeda Vermelho-Sangue"],
+    ["Harlequin Masque",    "Máscara de Arlequim"],
+  ],
+  "Leper": [
+    ["Gladiator Mask",      "Máscara de Gladiador"],
+    ["Durable Armlet",      "Braçadeira Durável"],
+    ["Invigorating Balm",   "Bálsamo Revigorante"],
+    ["Sharpening Stone",    "Pedra de Amolar"],
+  ],
+  "Man-at-Arms": [
+    ["Insignia of Rank",    "Insígnia de Patente"],
+    ["Protector's Kite",    "Escudo do Protetor"],
+    ["Survivor Eyepatch",   "Tapa-olho do Sobrevivente"],
+    ["Veteran Gauntlet",    "Manopla do Veterano"],
+    ["Shield Spike",        "Espigão de Escudo"],
+  ],
+  "Musketeer": [
+    ["Minié Ball",          "Bala Minié"],
+    ["Tincture of Iodine",  "Tintura de Iodo"],
+    ["Iron Sights",         "Mira de Ferro"],
+    ["Buckshot Cartridge",  "Cartucho de Chumbo"],
+  ],
+  "Occultist": [
+    ["Fleshbound Grimoire", "Grimório de Carne"],
+    ["Calling Salts",       "Sais Revigorantes"],
+    ["Hand of Glory",       "Mão da Glória"],
+    ["Bleeding Skull",      "Crânio Sangrento"],
+    ["Sacrificial Kris",    "Kris Sacrificial"],
+  ],
+  "Plague Doctor": [
+    ["Volatile Concoction", "Mistura Volátil"],
+    ["Hazard Mask",         "Máscara de Perigo"],
+    ["Acrid Vial",          "Frasco Acre"],
+    ["Amputation Saw",      "Serra de Amputação"],
+  ],
+  "Shieldbreaker": [
+    ["Graceful Anklet",     "Tornozeleira Graciosa"],
+    ["Viper Spear Tip",     "Ponta de Lança da Víbora"],
+    ["Scaled Shoulder",     "Ombreira Escamada"],
+    ["Fang Talisman",       "Talismã de Presa"],
+  ],
+  "Vestal": [
+    ["Idol of Purity",      "Ídolo da Pureza"],
+    ["Gleaming Breastplate","Peitoral Reluzente"],
+    ["Purgation Talisman",  "Talismã de Purgamento"],
+    ["Tome of Fury",        "Tomo da Fúria"],
+  ],
+};
+
+const SLOT_LABELS = ["I — Vanguarda", "II — Flanco", "III — Suporte", "IV — Retaguarda"];
+const SKULLS = ["☠", "⚰", "†", "☩"];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/**
+ * Pick 2 items for a given class.
+ * Pool = universal items + that class's exclusive items.
+ * Each item is tagged with whether it's exclusive so the UI can style it.
+ */
+function pickItemsForClass(classNameEn) {
+  const exclusives = (EXCLUSIVE[classNameEn] || []).map(item => ({ item, exclusive: true }));
+  const universals = UNIVERSAL.map(item => ({ item, exclusive: false }));
+  const pool = shuffle([...exclusives, ...universals]);
+  return [pool[0], pool[1]];
+}
+
+function spawnSplatters(e) {
+  const cx = e ? e.clientX : window.innerWidth / 2;
+  const cy = e ? e.clientY : window.innerHeight / 2;
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement('div');
+    el.className = 'splatter';
+    const dx = (Math.random() - 0.5) * 120;
+    const dy = (Math.random() - 0.5) * 80;
+    el.style.left = (cx + dx) + 'px';
+    el.style.top  = (cy + dy) + 'px';
+    el.style.width  = (4 + Math.random() * 8) + 'px';
+    el.style.height = el.style.width;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 700);
+  }
+}
+
+function generate(e) {
+  spawnSplatters(e);
+
+  const picked = shuffle(CLASSES).slice(0, 4);
+  const teamEl = document.getElementById('team');
+  teamEl.innerHTML = '';
+
+  picked.forEach((cls, i) => {
+    const [entry1, entry2] = pickItemsForClass(cls[0]);
+
+    const makeItemRow = ({ item, exclusive }) => `
+      <div class="item-row${exclusive ? ' exclusive' : ''}">
+        <span class="item-bullet">${exclusive ? '⚔' : '✦'}</span>
+        <span class="item-text">
+          <span class="item-en">${item[0]}</span>
+          <span class="item-pt">${item[1]}</span>
+          ${exclusive ? `<span class="exclusive-badge">exclusivo · ${cls[0]}</span>` : ''}
+        </span>
+      </div>
+    `;
+
+    const card = document.createElement('div');
+    card.className = 'char-card';
+    card.innerHTML = `
+      <div class="card-header">
+        <div class="char-slot">${SLOT_LABELS[i]}</div>
+        <div class="char-name-en">${cls[0]}</div>
+        <div class="char-name-pt">${cls[1]}</div>
+        <div class="skull-deco">${SKULLS[i]}</div>
+      </div>
+      <div class="card-items">
+        <div class="items-label">Equipamentos</div>
+        ${makeItemRow(entry1)}
+        ${makeItemRow(entry2)}
+      </div>
+    `;
+
+    teamEl.appendChild(card);
+  });
+}
+</script>
+</body>
+</html>
